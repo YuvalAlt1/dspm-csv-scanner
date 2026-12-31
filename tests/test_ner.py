@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import unittest
 from unittest import mock
 
@@ -59,7 +61,18 @@ class ScanWithModelTests(TempDirTestCase):
         with mock.patch.dict("sys.modules", {"spacy": None}):
             with self.assertRaisesRegex(ModelNotInstalled, "spacy download"):
                 NameModel()
-            self.assertEqual(main([str(self.write("a\n1\n")), "--ner"]), 2)
+            path = str(self.write("a\n1\n"))
+            for option, code, message in (
+                (["--ner"], 2, "spacy download"),
+                ([], 0, "not installed"),
+                (["--no-ner"], 0, ""),
+            ):
+                with self.subTest(option=option):
+                    out, err = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        self.assertEqual(main([path] + option), code)
+                    self.assertIn(message, err.getvalue())
+                    self.assertEqual(bool(message), bool(err.getvalue()))
 
 
 @unittest.skipUnless(INSTALLED, "needs spaCy and its model")
@@ -74,6 +87,15 @@ class RealModelTests(TempDirTestCase):
         result = scan_csv(self.write("notes\n" + text + "\n"), name_model=self.model)
         self.assertEqual([f.data_type for f in result.findings], [DataType.PERSON_NAME])
         self.assertNotIn("Gallagher", to_text(result) + to_json(result))
+
+    def test_command_line_uses_the_model_by_default(self):
+        path = str(self.write("notes\nApproved by Siobhan Gallagher this morning\n"))
+        for option, expected in (([], True), (["--no-ner"], False)):
+            with self.subTest(option=option):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    main([path] + option)
+                self.assertEqual("person_name" in out.getvalue(), expected)
 
     def test_results_line_up_with_repeated_and_long_texts(self):
         name, plain = "Meeting with Siobhan Gallagher today", "The app crashes on startup"

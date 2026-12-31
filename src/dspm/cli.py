@@ -29,9 +29,26 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the first row is a header (default: detected)")
     header.add_argument("--no-header", dest="has_header", action="store_false",
                         help="the first row is data")
-    parser.add_argument("--ner", action="store_true",
-                        help="also look for names in free text with a language model (slower)")
+    ner = parser.add_mutually_exclusive_group()
+    ner.add_argument("--ner", dest="ner", action="store_true", default=None,
+                     help="look for names in free text with a language model, and fail if it is "
+                          "not installed (default: use it if installed)")
+    ner.add_argument("--no-ner", dest="ner", action="store_false",
+                     help="use the rules only, which is faster")
     return parser
+
+
+def _name_model(wanted: Optional[bool]) -> Optional[NameModel]:
+    if wanted is False:
+        return None
+    try:
+        return NameModel()
+    except ModelNotInstalled:
+        if wanted:
+            raise
+        print("note: the optional name model is not installed, so many names in free text will be "
+              "missed. See the README, or pass --no-ner to hide this note.", file=sys.stderr)
+        return None
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -40,7 +57,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("error: --output would overwrite the file being scanned", file=sys.stderr)
         return 2
     try:
-        model = NameModel() if args.ner else None
+        model = _name_model(args.ner)
         result = scan_csv(args.csv_file, args.delimiter, args.encoding, args.has_header, model)
     except (ScanError, ModelNotInstalled) as e:
         print("error: {}".format(e), file=sys.stderr)

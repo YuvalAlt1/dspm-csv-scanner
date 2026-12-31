@@ -5,6 +5,9 @@ so one match means little, but a column where every value passes is not a coinci
 reasoning works against a finding, and it can find types that no single cell gives away, such as
 birth dates under a header the scanner does not understand.
 
+Missing sensitive data is worse than a false alarm, so a column can lower the confidence of a
+finding but never remove it.
+
 A header that names the type directly always wins, so these rules only cover the other columns.
 """
 
@@ -15,7 +18,7 @@ from datetime import date
 from typing import Dict, List, Optional, Set
 
 from .detectors import (
-    Confidence, DataType, card_network, luhn_valid, mask_name, mask_phone, parse_cell_date, ssn_valid
+    SSN_MASK, Confidence, DataType, card_network, luhn_valid, mask_name, mask_phone, parse_cell_date, ssn_valid
 )
 from .headers import HeaderHints
 from .names import COMMON_FIRST_NAMES
@@ -28,6 +31,7 @@ _MAX_SAMPLES = 3
 _LONG_NUMBER = re.compile(r"[0-9]{13,19}")
 _SSN_SHAPE = re.compile(r"([0-9]{3})-([0-9]{2})-([0-9]{4})")
 _PHONE_SHAPE = re.compile(r"[0-9]{3}[-. ][0-9]{3}[-. ][0-9]{4}")
+_BARE_SSN = re.compile(r"[0-9]{7,9}")  # Spreadsheets drop leading zeros.
 _TEN_DIGITS = re.compile(r"[0-9]{10}")
 _US_PHONE_DIGITS = re.compile(r"[2-9][0-9]{2}[2-9][0-9]{6}")
 _NAME_SHAPE = re.compile(r"[^\W\d_a-z][^\W\d_]+(?:,? [^\W\d_]+\.?){0,3}")
@@ -50,9 +54,9 @@ class Candidate:
 
 @dataclass(frozen=True)
 class Verdict:
-    """What the column as a whole says about one type. No confidence means "not this type"."""
+    """What the column as a whole says about one type."""
 
-    confidence: Optional[Confidence]
+    confidence: Confidence
     evidence: str
     candidate: Optional[Candidate] = None  # Replaces the per-cell counts when present.
 
@@ -64,10 +68,14 @@ class ColumnProfile:
         self.shapes: Counter = Counter()
         self.valid: Counter = Counter()
         self.area_codes: Set[str] = set()
+        self.ssn_areas: Set[str] = set()
         self.birth_years: Counter = Counter()
         self.names: Set[str] = set()
         self.candidates = {
-            t: Candidate() for t in (DataType.PERSON_NAME, DataType.DATE_OF_BIRTH, DataType.PHONE_NUMBER)
+            t: Candidate()
+            for t in (
+                DataType.PERSON_NAME, DataType.DATE_OF_BIRTH, DataType.PHONE_NUMBER, DataType.US_SSN
+            )
         }
 
     def observe(self, cell: str, row: int) -> None:
@@ -102,6 +110,15 @@ class ColumnProfile:
             self.shapes["phone"] += 1
             self.valid["phone"] += bool(_US_PHONE_DIGITS.fullmatch(re.sub(r"[-. ]", "", value)))
             return
+        if _BARE_SSN.fullmatch(value):
+            number = value.zfill(9)
+            self.shapes["bare_ssn"] += 1
+            self.shapes["nine_digits"] += len(value) == 9
+            if ssn_valid(number[:3], number[3:5], number[5:]):
+                self.valid["bare_ssn"] += 1
+                self.ssn_areas.add(number[:3])
+                self.candidates[DataType.US_SSN].add(row, SSN_MASK)
+            # No return: eight digits can also be a date such as 19900131.
         day = parse_cell_date(value)
         if day:
             self.shapes["date"] += 1
@@ -136,7 +153,11 @@ class ColumnProfile:
         return Verdict(Confidence.LOW, evidence) if share < 0.5 else None
 
     def _judge_ssns(self) -> Optional[Verdict]:
-        if self.hints.ssn or not self._mostly("ssn"):
+        if self.hints.ssn:
+            return None
+        if self._mostly("bare_ssn"):
+            return self._judge_bare_ssns()
+        if not self._mostly("ssn"):
             return None
         share = self._valid_share("ssn")
         evidence = "{:.0%} of the values are in the ranges used for SSNs".format(share)
@@ -144,6 +165,16 @@ class ColumnProfile:
         if share < 0.97:
             return Verdict(Confidence.LOW, evidence)
         return Verdict(Confidence.HIGH, evidence) if self.shapes["ssn"] >= 40 else None
+
+    def _judge_bare_ssns(self) -> Optional[Verdict]:
+        # About 10% of SSNs start with a zero. More short values than that means another kind of number.
+        mostly_nine = self.shapes["nine_digits"] >= self.shapes["bare_ssn"] * 0.75
+        share = self._valid_share("bare_ssn")
+        # Sequential IDs can all look valid, but they share their first digits.
+        if not mostly_nine or share < 0.97 or len(self.ssn_areas) < 10:
+            return None
+        evidence = "{:.0%} of the nine-digit values are in the ranges used for SSNs".format(share)
+        return Verdict(Confidence.LOW, evidence, self.candidates[DataType.US_SSN])
 
     def _judge_phones(self) -> Optional[Verdict]:
         if self.hints.phone:
@@ -174,7 +205,7 @@ class ColumnProfile:
             evidence = "the dates match the ages of adults ({} to {})".format(ages[0], ages[-1])
             return Verdict(Confidence.MEDIUM, evidence, self.candidates[DataType.DATE_OF_BIRTH])
         if adults < 0.1:
-            return Verdict(None, "the dates are too recent for birth dates")
+            return Verdict(Confidence.LOW, "the dates are recent, so only children's birth dates would fit")
         return None
 
     def _judge_names(self) -> Optional[Verdict]:

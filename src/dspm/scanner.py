@@ -150,9 +150,6 @@ def _apply_verdicts(
     """Corrects the per-cell findings of one column with what the whole column shows."""
     for data_type, verdict in profile.verdicts().items():
         key = (index, data_type)
-        if verdict.confidence is None:
-            findings.pop(key, None)
-            continue
         if verdict.candidate:
             c = verdict.candidate
             findings[key] = Finding(

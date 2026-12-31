@@ -133,24 +133,26 @@ _SSN_IN_TEXT = re.compile(
 )
 
 
+SSN_MASK = "***-**-****"
+
+
 def ssn_valid(area: str, group: str, serial: str) -> bool:
     """Checks the numbers the Social Security Administration never issues."""
     return area not in ("000", "666") and area[0] != "9" and group != "00" and serial != "0000"
 
 
 def _find_ssns(text: str, hints: HeaderHints) -> Iterator[Found]:
-    masked = "***-**-****"
     for m in _SSN.finditer(text):
         if ssn_valid(m.group(1), m.group(3), m.group(4)):
             confidence = _format_confidence(hints.ssn, m.group(2) == "-", hints)
-            yield m.span(), Match(DataType.US_SSN, confidence, masked)
+            yield m.span(), Match(DataType.US_SSN, confidence, SSN_MASK)
 
     for m in _SSN_IN_TEXT.finditer(text):
         if ssn_valid(*m.groups()):
-            yield (m.start(1), m.end()), Match(DataType.US_SSN, Confidence.HIGH, masked)
+            yield (m.start(1), m.end()), Match(DataType.US_SSN, Confidence.HIGH, SSN_MASK)
     dotted = _SSN_DOTTED.fullmatch(text) if hints.ssn else None
     if dotted and ssn_valid(*dotted.groups()):
-        yield (0, len(text)), Match(DataType.US_SSN, Confidence.HIGH, masked)
+        yield (0, len(text)), Match(DataType.US_SSN, Confidence.HIGH, SSN_MASK)
 
     # Nine bare digits could be anything, so they need an SSN header. Spreadsheets drop leading
     # zeros, which leaves seven or eight digits.
@@ -159,7 +161,7 @@ def _find_ssns(text: str, hints: HeaderHints) -> Iterator[Found]:
         number = stripped.zfill(9)
         if ssn_valid(number[:3], number[3:5], number[5:]):
             confidence = Confidence.HIGH if len(stripped) == 9 else Confidence.MEDIUM
-            yield (0, len(text)), Match(DataType.US_SSN, confidence, masked)
+            yield (0, len(text)), Match(DataType.US_SSN, confidence, SSN_MASK)
 
 
 # --- Dates ---------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@ which the rules found no name.
 """
 
 import re
+from importlib.util import find_spec
 from typing import Dict, Iterable, List
 
 from .detectors import Confidence, DataType, Match, mask_name
@@ -31,22 +32,35 @@ def needs_model(text: str, hints: HeaderHints, matches: Iterable[Match]) -> bool
 
 
 class NameModel:
+    """Finds names with spaCy. The model is loaded on first use, because that takes seconds."""
+
     def __init__(self, name: str = DEFAULT_MODEL):
+        self._name = name
+        self._nlp = None
+        if find_spec("spacy") is None or find_spec(name) is None:
+            raise self._not_installed()
+
+    def _not_installed(self) -> ModelNotInstalled:
+        return ModelNotInstalled(
+            "Name detection with NER needs extra packages. Install them with:\n"
+            '  python -m pip install ".[ner]"\n'
+            "  python -m spacy download {}".format(self._name)
+        )
+
+    def _load(self) -> None:
         try:
             import spacy
 
             self._nlp = spacy.load(
-                name, exclude=["tagger", "parser", "attribute_ruler", "lemmatizer"]
+                self._name, exclude=["tagger", "parser", "attribute_ruler", "lemmatizer"]
             )
         except (ImportError, OSError) as e:
-            raise ModelNotInstalled(
-                'Name detection with NER needs extra packages. Install them with:\n'
-                '  python -m pip install ".[ner]"\n'
-                "  python -m spacy download {}".format(name)
-            ) from e
+            raise self._not_installed() from e
 
     def find(self, texts: List[str]) -> List[List[Match]]:
         """Returns the names found in each text. Repeated texts are only processed once."""
+        if self._nlp is None:
+            self._load()
         chunks = [
             (text[i:i + _CHUNK], text)
             for text in dict.fromkeys(texts)
