@@ -1,0 +1,163 @@
+header,value,expected,note
+first_name,Emily,person_name,
+last_name,Nakamura,person_name,
+Full Name,Oluwaseun Adeyemi,person_name,
+fullName,"van der Berg, Pieter",person_name,
+employee_name,Dana Cohen,person_name,
+customer,Robert Johnson,person_name,
+customer,Siobhan Gallagher,person_name,uncommon first name
+name,Xiomara Delgado,person_name,
+name,Wei Zhang,person_name,
+patient,Mbeki Thandiwe,person_name,
+account_holder,Laura Schmidt,person_name,
+full_name,דנה כהן,person_name,Hebrew
+full_name,王伟,person_name,Chinese
+surname,O'Connor,person_name,
+full_name,Dr. Jean-Luc Moreau,person_name,
+full_name,JAMES WILSON,person_name,
+full_name,Emily Carter (VIP),person_name,annotation in the cell
+notes,Meeting with Karen White at noon,person_name,
+notes,Approved by Siobhan Gallagher,person_name,uncommon first name in text
+notes,please call michael brown back,person_name,lower case in text
+notes,Assigned to Austin Reed,person_name,first name is also a place
+comment,"Thanks, Thomas van Dijk",person_name,lower-case surname prefix
+nombre,Lucia Fernandez,person_name,Spanish header
+nom,Dupont,person_name,French header
+שם מלא,נועה לוי,person_name,Hebrew header
+assigned_to,Kevin Park,person_name,surname is also a place word
+signature,Margaret Hill,person_name,
+cust_nm,Adebayo Okafor,person_name,abbreviated header
+product_name,Emily Dining Chair,,
+company_name,Thomas Cook,,company named after a person
+vendor,Morgan Stanley,,
+name,Wireless Mouse,,product under a vague header
+name,Marketing,,department under a vague header
+customer,Contoso Ltd,,
+customer,Globex,,company with no suffix
+notes,Shipped to San Francisco,,
+notes,Ordered from Martin Guitars,,brand in text
+notes,Visit St. James Park,,
+book,Harry Potter,,fictional character
+city,Santa Maria,,
+status,In Progress,,
+contact,Sales Team,,role under a contact header
+first_name,-,,
+last_name,N/A,,
+username,jcarter,,
+notes,Jean Jacket returned,,word is also a first name
+email,emily@example.com,email,
+Email Address,J.SMITH@EXAMPLE.ORG,email,
+notes,cc: a.b-c@mail.example.co.il; urgent,email,
+login,dan+work@example.net,email,
+contact,<ops@example.com>,email,
+raw,mailto:help@example.com,email,
+notes,write to emily [at] example [dot] com,email,obfuscated
+email,δοκιμή@example.com,email,non-Latin local part
+email,user@xn--e1afmkfd.example,email,
+email,a@example.com;b@example.com,email,
+email,not provided,,
+handle,@emily,,
+image,banner@3x.webp,,
+package,lodash@4.17.21,,
+connection,git@github.com:org/repo.git,,Git remote
+email,emily@,,
+card_number,4111111111111111,credit_card,
+cc_num,5105-1051-0510-5100,credit_card,
+payment_method,Visa 4012 8888 8888 1881,credit_card,
+cardNumber,371449635398431,credit_card,
+credit card,3566002020360505,credit_card,
+notes,refund to 6011000990139424 pls,credit_card,
+card,30569309025904,credit_card,
+card_number,4111.1111.1111.1111,credit_card,dots as separators
+card_number,4111111111111111.0,credit_card,exported as a decimal
+payload,"{""pan"":""5555555555554444""}",credit_card,
+card_number,411111******1111,,already masked
+card_number,4111111111111112,,fails the checksum
+order_id,4539578763621486,,order number that passes the checksum
+imei,490154203237518,,
+tracking,9400111899223100001234,,
+timestamp_us,1700000000000000,,
+iban,GB82WEST12345698765432,,
+card_last4,1111,,
+card_type,Visa,,
+gift_card,6006491234567890,,
+ssn,078-05-1120,us_ssn,
+SSN,219099999,us_ssn,
+social_security_number,123 45 6789,us_ssn,
+notes,SSN 123-45-6789 on file,us_ssn,
+emp_ssn,78051120,us_ssn,leading zero lost
+tax_id,123-45-6789,us_ssn,
+notes,ssn: 123456789,us_ssn,bare digits after a label in text
+ss_num,123456789,us_ssn,abbreviated header
+ssn,123.45.6789,us_ssn,dots as separators
+ssn,***-**-6789,,
+ssn,000-45-6789,,
+itin,912-70-1234,,"a tax ID, not an SSN"
+ein,12-3456789,,
+part_no,123-45-6789,,part number in SSN format
+zip,12345-6789,,
+routing_number,021000021,,
+account_id,123456789,,
+israeli_id,123456782,,
+passport,123456789,,
+date_of_birth,1984-07-19,date_of_birth,
+DOB,7/19/84,date_of_birth,
+birthDate,19.07.1984,date_of_birth,
+birthday,"July 19, 1984",date_of_birth,
+dob,19840719,date_of_birth,
+Date of Birth,1984-07-19T00:00:00.000Z,date_of_birth,
+notes,Patient born 19 July 1984,date_of_birth,
+notes,D.O.B. 07/19/1984,date_of_birth,
+notes,birthday is on 07/19/1984,date_of_birth,
+dob,30882,date_of_birth,Excel serial date
+fecha_nacimiento,1984-07-19,date_of_birth,Spanish header
+dob,1984/7/19,date_of_birth,
+dob,19-JUL-1984,date_of_birth,
+b_date,1984-07-19,date_of_birth,abbreviated header
+created_at,1984-07-19,,
+hire_date,2019-03-01,,
+notes,Invoice dated 07/19/2024,,
+expiry,07/28,,
+dob,1900-00-00,,placeholder
+dob,0000-00-00,,
+date_of_birth,unknown,,
+birth_city,Haifa,,
+company_founded,1984-07-19,,
+dob_verified,2024-05-05,,"date of the check, not of birth"
+born_in,Israel,,
+phone,2125550143,phone_number,
+mobile,+1 (212) 555-0143,phone_number,
+Tel.,03-555-0143,phone_number,
+cell,050-5550143,phone_number,
+contact,212.555.0143,phone_number,
+notes,call me at (212) 555-0143 after 5,phone_number,
+phone,+44 20 7946 0958,phone_number,
+whatsapp,972505550143,phone_number,
+fax,212-555-0143 ext. 204,phone_number,
+phone,555-0143,phone_number,
+notes,my number is 2125550143,phone_number,bare digits after a label in text
+notes,ring 020 7946 0958,phone_number,
+home_ph,2125550143,phone_number,abbreviated header
+telefono,612555019,phone_number,Spanish header
+phone,212-555-0143 / 212-555-0178,phone_number,two numbers in a cell
+phone,1-800-FLOWERS,phone_number,letters in the number
+notes,+33 1 23 45 67 89,phone_number,
+order_id,2125550143,,
+ip,10.200.300.4000,,
+phone,N/A,,
+sku,212-555-0143,,part number in phone format
+version,212.555.0143,,version in phone format
+coordinates,"+40.712776, -74.005974",,
+unix_time,1700000000,,
+phone_model,iPhone 15,,
+isbn,978-3-16-148410-0,,
+range,200-300-4000,,
+phone_id,1234567890,,"an ID, not a number"
+notes,"Emily Carter, 212-555-0143, emily@example.com",person_name|phone_number|email,
+raw,DOB 07/19/1984 SSN 078-05-1120,date_of_birth|us_ssn,
+notes,Paul Adams paid with 4111 1111 1111 1111,person_name|credit_card,
+notes,Customer asked for a refund,,
+amount,"1,234.56",,
+uuid,123e4567-e89b-12d3-a456-426614174000,,
+hash,5f4dcc3b5aa765d61d8327deb882cf99,,
+url,https://example.com/a/2024-05-05,,

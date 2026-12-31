@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dspm-csv-scanner"
+version = "0.1.0"
+description = "Finds sensitive data (names, emails, cards, dates of birth, phones, SSNs) in CSV files"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+dspm = "dspm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

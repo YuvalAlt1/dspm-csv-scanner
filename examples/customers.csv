@@ -1,0 +1,6 @@
+customer_id,full_name,email,phone,date_of_birth,ssn,card_number,signup_date,company_name,notes
+1001,Emily Carter,emily.carter@example.com,(212) 555-0143,1988-04-12,078-05-1120,4111 1111 1111 1111,2024-01-15,Northwind Ltd,Prefers email
+1002,Daniel O'Brien,dan.obrien@example.org,415-555-0178,11/02/1975,219-09-9999,5555-5555-5555-4444,2024-02-03,Contoso Inc,Spoke with Susan Miller about renewal
+1003,Noa Levi,noa@example.net,+972 50-555-0123,23 March 1992,123-45-6789,378282246310005,2024-02-19,Fabrikam,Backup contact: levi.home@example.com
+1004,José García,jose.garcia@example.com,+34 612 555 019,1969-12-30,,6011111111111117,2024-03-07,Tailspin Toys,"Verified by phone, DOB: 1969-12-30"
+1005,Priya Shah,,646.555.0199,,,,2024-03-22,Adventure Works,Order 1234567890123456 delayed

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.idea/
+.vscode/
+
+# Scanned files hold real sensitive data. Only synthetic examples belong in git.
+*.csv
+*.tsv
+!examples/*.csv
+!benchmark/*.csv
