@@ -1,4 +1,4 @@
-"""Generates the labelled tables in benchmark/tables.
+"""Generates the labelled tables and sentences.
 
     python -m pip install -r benchmark/requirements.txt
     python benchmark/generate_tables.py
@@ -237,6 +237,47 @@ def test_tables():
     }
 
 
+# {n} is a full name, {f} a first name. The other sentences name brands, places and products.
+DEV_TEXT = [
+    "Spoke with {n} about the renewal.", "{n} asked us to call back on Monday", "Meeting moved, {n} is on leave",
+    "Forwarded to {n} in accounting", "Contract signed by {n} and {n}", "{f} said the parcel never came",
+    "Thanks, {n}", "Customer's husband, {n}, will collect the order", "per {n}: ok to refund",
+    "Please remove {n} from the account", "Escalated by {f} after the second call",
+    "Shipment left Santa Barbara on Tuesday", "Customer compared us with Morgan Stanley",
+    "Replaced the Martin guitar strings", "Prefers delivery to the Austin office", "Asked about the Tesla Model 3",
+    "Paid through Wells Fargo", "Interested in the Jordan sneakers", "Call back after Easter",
+    "Moved from Florence to Milan", "Wants the Victoria sofa in grey", "Please check with Legal", "No answer",
+]
+TEST_TEXT = [
+    "I talked to {n} yesterday and nothing happened", "This is {n}, I still have no invoice",
+    "{n} (wife) is also on the policy", "Technician {n} arrived two hours late", "Hi {f}, can you look at this?",
+    "Complaint from {n} regarding noise", "Refund approved - {n}", "Kind regards {n}",
+    "The driver was rude. His name is {n}.", "Interview with {n} went well", "cc {n}, {n}",
+    "Lost my badge, {f} let me in", "Dr. {n} confirmed the appointment", "{n} no longer works here",
+    "Booked a table at Charlotte Street Hotel", "Our flight to San Jose was cancelled",
+    "The Dyson vacuum stopped working", "I bought it at Marks and Spencer", "Johnson & Johnson recalled the batch",
+    "The Paris store was closed", "Got a Kenwood mixer as a gift", "Is the Lincoln branch open on Sunday?",
+    "Mercedes dealership quoted less", "App crashes on Windows 11", "Please update my address", "Great service!",
+    "Visited the St. Louis warehouse", "Can I pay with American Express?",
+]
+TEXT_LOCALES = ["en_US", "en_GB", "en_IN", "en_NG", "es_MX", "pl_PL", "tr_TR", "it_IT"]
+
+
+def write_text(path, templates, seed, rows=300):
+    rng = random.Random(seed)
+    people = [Maker(seed + i, locale) for i, locale in enumerate(TEXT_LOCALES)]
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["header", "value", "expected", "note"])
+        for _ in range(rows):
+            text = template = rng.choice(templates)
+            while "{" in text:
+                person = rng.choice(people)
+                full = "{} {}".format(person.fake.first_name(), person.fake.last_name())
+                text = text.replace("{n}", full, 1) if "{n}" in text else text.replace("{f}", full.split()[0], 1)
+            writer.writerow(["notes", text, N if "{" in template else "", ""])
+
+
 def write(folder, name, has_header, columns):
     rows = [[make() for make in columns.values()] for _ in range(ROWS)]
     for part, suffix in enumerate((".csv", ".labels.csv")):
@@ -254,3 +295,5 @@ if __name__ == "__main__":
         folder.mkdir(parents=True)
         for name, has_header, columns in tables():
             write(folder, name, has_header, columns)
+    write_text(Path(__file__).parent / "text_dev.csv", DEV_TEXT, 201)
+    write_text(Path(__file__).parent / "text_test.csv", TEST_TEXT, 9201)

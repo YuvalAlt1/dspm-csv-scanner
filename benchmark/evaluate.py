@@ -6,6 +6,8 @@
 
 Sections:
     hard cells      ground_truth.csv, single cells picked to be difficult
+    dev text        text_dev.csv, sentences with names, brands and places
+    test text       text_test.csv, the same with other sentences, held out
     dev columns     findings for whole tables, as the scanner reports them
     dev cells       the same tables, cell by cell
     test columns    held-out tables: measure with these, but do not tune on them
@@ -40,8 +42,8 @@ def parse_labels(text):
     return labels
 
 
-def hard_cells():
-    for header, value, expected, note in read_rows(HERE / "ground_truth.csv")[1:]:
+def single_cells(name):
+    for header, value, expected, note in read_rows(HERE / name)[1:]:
         where = "{}: {}".format(header, value) + ("  ({})".format(note) if note else "")
         yield where, parse_labels(expected), confidences(detect(value, read_header(header)))
 
@@ -81,7 +83,9 @@ def table_cells(split):
 
 
 SECTIONS = {
-    "hard cells": hard_cells,
+    "hard cells": lambda: single_cells("ground_truth.csv"),
+    "dev text": lambda: single_cells("text_dev.csv"),
+    "test text": lambda: single_cells("text_test.csv"),
     "dev columns": lambda: table_columns("dev"),
     "dev cells": lambda: table_cells("dev"),
     "test columns": lambda: table_columns("test"),
