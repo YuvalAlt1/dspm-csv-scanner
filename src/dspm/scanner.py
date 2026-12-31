@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
+from .columns import ColumnProfile
 from .detectors import Confidence, DataType, detect, looks_like_data
 from .headers import NO_HEADER, HeaderHints, read_header
 
@@ -41,6 +42,8 @@ class Finding:
     first_row: int = 0  # 1-based row in the file; a header is row 1
     samples: List[str] = field(default_factory=list)  # Masked
     confidence_counts: Counter = field(default_factory=Counter, repr=False)
+    column_confidence: Optional[Confidence] = None
+    evidence: Optional[str] = None  # Why the column as a whole changed the confidence
 
     @property
     def severity(self) -> str:
@@ -53,7 +56,9 @@ class Finding:
 
     @property
     def confidence(self) -> Confidence:
-        """The highest level reached by at least a fifth of the matching cells."""
+        """The column's verdict, or the highest level reached by a fifth of the matching cells."""
+        if self.column_confidence is not None:
+            return self.column_confidence
         reached = 0
         for level in sorted(Confidence, reverse=True):
             reached += self.confidence_counts[level]
@@ -134,10 +139,29 @@ def scan_csv(
         raise ScanError("Cannot read {}: {}".format(path, e.strerror or e)) from e
 
 
+def _apply_verdicts(
+    index: int, label: str, profile: ColumnProfile, findings: Dict[Tuple[int, DataType], Finding]
+) -> None:
+    """Corrects the per-cell findings of one column with what the whole column shows."""
+    for data_type, verdict in profile.verdicts().items():
+        key = (index, data_type)
+        if verdict.confidence is None:
+            findings.pop(key, None)
+            continue
+        if verdict.candidate:
+            c = verdict.candidate
+            findings[key] = Finding(
+                label, index + 1, data_type, c.cells, first_row=c.first_row, samples=c.samples
+            )
+        if key in findings:
+            findings[key].column_confidence = verdict.confidence
+            findings[key].evidence = verdict.evidence
+
+
 def _scan(path: Path, delimiter: str, encoding: str, has_header: Optional[bool]) -> ScanResult:
     labels: List[str] = []
     hints: List[HeaderHints] = []
-    non_empty: Counter = Counter()
+    profiles: List[ColumnProfile] = []
     findings: Dict[Tuple[int, DataType], Finding] = {}
     rows = 0
     started = False
@@ -153,17 +177,19 @@ def _scan(path: Path, delimiter: str, encoding: str, has_header: Optional[bool])
                 if has_header:
                     labels = [c.strip() or "column_{}".format(i) for i, c in enumerate(row, 1)]
                     hints = [read_header(c) for c in row]
+                    profiles = [ColumnProfile(h) for h in hints]
                     continue
 
             rows += 1
             while len(labels) < len(row):  # No header, or a row longer than the header.
                 labels.append("column_{}".format(len(labels) + 1))
                 hints.append(NO_HEADER)
+                profiles.append(ColumnProfile(NO_HEADER))
 
             for i, cell in enumerate(row):
                 if not cell.strip():
                     continue
-                non_empty[i] += 1
+                profiles[i].observe(cell, row_number)
                 best: Dict[DataType, Tuple[Confidence, str]] = {}
                 for match in detect(cell, hints[i]):
                     current = best.get(match.data_type)
@@ -178,8 +204,10 @@ def _scan(path: Path, delimiter: str, encoding: str, has_header: Optional[bool])
                     if len(finding.samples) < _MAX_SAMPLES and masked not in finding.samples:
                         finding.samples.append(masked)
 
+    for i, profile in enumerate(profiles):
+        _apply_verdicts(i, labels[i], profile, findings)
     for (i, _), finding in findings.items():
-        finding.non_empty_cells = non_empty[i]
+        finding.non_empty_cells = profiles[i].filled
     ordered = sorted(
         findings.values(),
         key=lambda f: (-SEVERITY_ORDER.index(f.severity), f.column_index, f.data_type.value),

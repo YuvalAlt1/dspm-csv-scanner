@@ -24,6 +24,7 @@ def to_json(result: ScanResult) -> str:
                 "coverage": round(f.coverage, 4),
                 "first_row": f.first_row,
                 "masked_samples": f.samples,
+                "evidence": f.evidence,
             }
             for f in result.findings
         ],
@@ -67,4 +68,11 @@ def to_text(result: ScanResult) -> str:
     widths = [max(len(row[i]) for row in table) for i in range(len(table[0]))]
     for row in table:
         lines.append("  ".join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip())
+    evidence = [f for f in result.findings if f.evidence]
+    if evidence:
+        lines += ["", "Judged by the whole column:"]
+        lines += [
+            "  {} ({}): {}".format(_column_label(f.column), f.data_type.value, f.evidence)
+            for f in evidence
+        ]
     return "\n".join(lines)

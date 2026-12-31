@@ -40,6 +40,12 @@ _IDENTIFIER_WORDS = {
     "id", "sku", "part", "serial", "version", "order", "invoice", "tracking", "reference", "ref",
     "ip", "isbn", "range", "coordinates", "timestamp", "hash", "uuid",
 }
+# Dates of something that happened, rather than of a birth.
+_EVENT_WORDS = {
+    "created", "updated", "modified", "hire", "hired", "start", "end", "joined", "signup", "issued",
+    "expiry", "expires", "founded", "published", "released", "opened", "closed", "paid", "shipped",
+    "ordered", "death", "deceased",
+}
 
 
 @dataclass(frozen=True)
@@ -55,6 +61,7 @@ class HeaderHints:
     phone: bool = False
     dob: bool = False
     identifier: bool = False
+    event_date: bool = False
 
 
 NO_HEADER = HeaderHints()
@@ -91,4 +98,5 @@ def read_header(header: str) -> HeaderHints:
         dob=not metadata
         and ("dob" in word_set or "born" in word_set or bool(_DOB.search(compact))),
         identifier=bool(word_set & _IDENTIFIER_WORDS),
+        event_date=bool(word_set & _EVENT_WORDS),
     )

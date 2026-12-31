@@ -65,26 +65,43 @@ for finding in result.findings:
     print(finding.column, finding.data_type.value, finding.confidence.name)
 ```
 
+## Column-level scoring
+
+A single cell is often ambiguous, so columns with at least 20 values are also judged as a whole:
+
+- **Cards:** a random 16-digit number passes the card checks 3% to 10% of the time. If nearly all values pass, the column holds cards. If few do, the matches are kept with low confidence.
+- **SSNs and phones:** about 11% of random SSN-shaped values and 36% of random phone-shaped values fall outside the valid ranges. Part numbers give themselves away like this.
+- **Dates of birth:** dates that match the ages of adults are reported even when the header is unclear or in another language.
+- **Names:** a column where many values contain a common first name is reported as names, including the uncommon ones.
+
+A header that names the type directly always takes priority. The report says when, and why, a column was judged this way.
+
 ## Detection quality
 
-`benchmark/ground_truth.csv` holds 162 hand-labelled cells, including deliberately hard ones: order numbers that pass the card checksum, products under a `name` header, dates that are not birth dates.
+The benchmark has three parts:
 
-| Type | Precision | Recall | F1 |
-| --- | --- | --- | --- |
-| Person name | 0.83 | 0.80 | 0.81 |
-| Email | 0.90 | 0.82 | 0.86 |
-| Credit card number | 0.92 | 1.00 | 0.96 |
-| Date of birth | 1.00 | 0.87 | 0.93 |
-| Phone number | 0.83 | 0.83 | 0.83 |
-| US social security number | 0.91 | 1.00 | 0.95 |
+- **Hard cells** (`ground_truth.csv`): 162 hand-written cells picked to be difficult.
+- **Dev tables:** 6 generated tables for tuning the rules.
+- **Test tables:** 12 generated tables with other schemas and languages, held out from tuning. They were committed before column-level scoring was written.
 
-These scores count findings at every confidence level. Counting only medium and high confidence raises precision to 1.00 for cards, phones and SSNs, and lowers recall for names (0.63) and SSNs (0.90).
+Results for whole columns on the test tables, counting medium and high confidence findings:
 
-The set is small and synthetic, and the rules were tuned on it, so the scores are for comparing versions of the scanner. They do not predict accuracy on real data. That would need a separate labelled sample that the rules were never tuned on.
+| Type | Precision | Recall |
+| --- | --- | --- |
+| Person name | 0.90 | 0.81 |
+| Email | 1.00 | 1.00 |
+| Credit card number | 1.00 | 1.00 |
+| Date of birth | 1.00 | 1.00 |
+| Phone number | 1.00 | 1.00 |
+| US social security number | 1.00 | 0.67 |
+| **All** | **0.96** | **0.90** |
+| All, before column-level scoring | 0.93 | 0.79 |
+
+Read these with care. The test set has 48 column and type pairs, only 3 of them SSNs, so one error moves a score a lot. The values come from the Faker library, but the tables were designed by the author of the rules, and real files are messier. Cell by cell, without column-level scoring, names in the test tables have a recall of 0.62.
 
 ```
-python benchmark/evaluate.py            # Scores and every error
-python benchmark/evaluate.py --check    # Fails if precision or recall drops; runs in CI
+python benchmark/evaluate.py            # Scores, and errors outside the test set
+python benchmark/evaluate.py --check    # Fails if any score drops; runs in CI
 python benchmark/evaluate.py --update   # Accepts the current scores as the new baseline
 ```
 
@@ -93,8 +110,9 @@ python benchmark/evaluate.py --update   # Accepts the current scores as the new 
 - Detection is based on rules, so expect some misses and false alarms. A clean report does not prove that a file has no sensitive data.
 - Names are the hardest type. Without a helpful header, only common first names written in Latin letters are recognised.
 - Under a vague header such as `name`, any name-like text is reported, with low confidence if it has no common first name.
-- In a file without headers, every plausible full date is reported as a possible date of birth, with low confidence.
-- Headers are understood in English only.
+- In a file without headers, a plausible full date is reported as a possible date of birth with low confidence, unless the column has at least 20 dates and nearly all are from the last 15 years. Birth dates of children in such a file are missed.
+- Headers are understood in English only. Column-level scoring makes up for some of this.
+- Files with fewer than 20 rows get no column-level scoring.
 - In columns that look like IDs, such as `order_id` or `part_no`, values shaped like a card, phone or SSN are reported with low confidence.
 - Column headers appear in reports as they are in the file.
 

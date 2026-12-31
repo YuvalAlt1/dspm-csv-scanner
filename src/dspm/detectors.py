@@ -218,7 +218,7 @@ def parse_date(text: str, today: Optional[date] = None) -> Optional[date]:
     return _safe_date(year, first, second) or _safe_date(year, second, first)
 
 
-def _parse_cell_date(text: str) -> Optional[date]:
+def parse_cell_date(text: str) -> Optional[date]:
     m = _WHOLE_DATE.fullmatch(text) or _COMPACT_DATE.fullmatch(text)
     return parse_date(m.group(1)) if m else None
 
@@ -229,7 +229,7 @@ def _plausible_birth_date(value: Optional[date]) -> bool:
 
 
 def _find_births(text: str, hints: HeaderHints) -> Iterator[Found]:
-    whole = _parse_cell_date(text)
+    whole = parse_cell_date(text)
     if whole:
         # A plain date is only a date of birth if something says so. With no header at all there
         # is nothing to say either way, so it is reported with low confidence.
@@ -259,9 +259,13 @@ _PHONE_LOCAL = re.compile(r"(?<![\w.+-])0[0-9]{1,3}[ -][0-9]{3,4}[ -]?[0-9]{3,4}
 _PHONE_CELL = re.compile(r"\s*\+?[0-9(][0-9 ()./-]{5,22}[0-9]" + _EXTENSION + r"\s*", re.IGNORECASE)
 
 
+def mask_phone(raw: str) -> str:
+    return "***" + _digits(raw)[-2:]
+
+
 def _find_phones(text: str, hints: HeaderHints) -> Iterator[Found]:
     def match(raw: str, confidence: Confidence) -> Match:
-        return Match(DataType.PHONE_NUMBER, confidence, "***" + _digits(raw)[-2:])
+        return Match(DataType.PHONE_NUMBER, confidence, mask_phone(raw))
 
     if hints.phone and _PHONE_CELL.fullmatch(text) and not _WHOLE_DATE.fullmatch(text):
         main = re.split(r"[xe]", text, maxsplit=1, flags=re.IGNORECASE)[0]
@@ -298,7 +302,7 @@ _PLACE_WORDS = {
 }
 
 
-def _mask_name(raw: str) -> str:
+def mask_name(raw: str) -> str:
     return " ".join(word[0] + "***" for word in re.findall(r"[^\W\d_]+", raw))
 
 
@@ -318,7 +322,7 @@ def _find_names(text: str, hints: HeaderHints) -> Iterator[Found]:
                 confidence = Confidence.MEDIUM
             else:
                 confidence = Confidence.LOW  # "name" may also label products or places.
-            yield (0, len(text)), Match(DataType.PERSON_NAME, confidence, _mask_name(value))
+            yield (0, len(text)), Match(DataType.PERSON_NAME, confidence, mask_name(value))
         return
 
     if hints.not_name:
@@ -326,7 +330,7 @@ def _find_names(text: str, hints: HeaderHints) -> Iterator[Found]:
     for m in _NAME_IN_TEXT.finditer(text):
         last = m.group(2).lower()
         if m.group(1).lower() in COMMON_FIRST_NAMES and last not in _ORGANIZATION_WORDS | _PLACE_WORDS:
-            yield m.span(), Match(DataType.PERSON_NAME, Confidence.MEDIUM, _mask_name(m.group()))
+            yield m.span(), Match(DataType.PERSON_NAME, Confidence.MEDIUM, mask_name(m.group()))
 
 
 # --- Entry points --------------------------------------------------------------------------------
@@ -362,4 +366,4 @@ def detect(text: str, hints: HeaderHints = NO_HEADER) -> List[Match]:
 
 def looks_like_data(cell: str) -> bool:
     """True if a first-row cell holds a value, which means the file has no header row."""
-    return _parse_cell_date(cell) is not None or bool(detect(cell))
+    return parse_cell_date(cell) is not None or bool(detect(cell))
