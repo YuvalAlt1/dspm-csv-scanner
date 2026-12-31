@@ -12,4 +12,4 @@ venv/
 *.csv
 *.tsv
 !examples/*.csv
-!benchmark/*.csv
+!benchmark/**/*.csv

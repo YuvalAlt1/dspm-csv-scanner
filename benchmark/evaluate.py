@@ -1,87 +1,160 @@
-"""Measures detection quality against hand-labelled cells.
+"""Measures detection quality against labelled data.
 
-    python benchmark/evaluate.py            # Precision, recall and every error
+    python benchmark/evaluate.py            # Scores, and every error outside the test set
     python benchmark/evaluate.py --check    # Fail if a score is below baseline.json
     python benchmark/evaluate.py --update   # Accept the current scores as the baseline
+
+Sections:
+    hard cells      ground_truth.csv, single cells picked to be difficult
+    dev columns     findings for whole tables, as the scanner reports them
+    dev cells       the same tables, cell by cell
+    test columns    held-out tables: measure with these, but do not tune on them
+    test cells
 """
 
 import argparse
 import csv
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
-from dspm.detectors import Confidence, DataType, detect
-from dspm.headers import read_header
+from dspm import Confidence, DataType, detect, scan_csv
+from dspm.headers import NO_HEADER, read_header
 
 HERE = Path(__file__).parent
 BASELINE = HERE / "baseline.json"
-LEVELS = {level.name.lower(): level for level in Confidence}
+TYPES = [t.value for t in DataType]
+LEVELS = {"low": Confidence.LOW, "medium": Confidence.MEDIUM}
 
 
-def evaluate(min_confidence):
-    counts = {t.value: {"tp": 0, "fp": 0, "fn": 0} for t in DataType}
+def read_rows(path):
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.reader(f))
+
+
+def parse_labels(text):
+    labels = set(filter(None, text.split("|")))
+    if labels - set(TYPES):
+        raise ValueError("Unknown label: {}".format(text))
+    return labels
+
+
+def hard_cells():
+    for header, value, expected, note in read_rows(HERE / "ground_truth.csv")[1:]:
+        where = "{}: {}".format(header, value) + ("  ({})".format(note) if note else "")
+        yield where, parse_labels(expected), confidences(detect(value, read_header(header)))
+
+
+def confidences(matches):
+    found = {}
+    for m in matches:
+        found[m.data_type.value] = max(m.confidence, found.get(m.data_type.value, m.confidence))
+    return found
+
+
+def tables(split):
+    for labels_path in sorted((HERE / "tables" / split).glob("*.labels.csv")):
+        path = labels_path.with_name(labels_path.name.replace(".labels", ""))
+        labels = read_rows(labels_path)
+        rows = read_rows(path)
+        has_header = rows[0] == labels[0]
+        yield path, labels[0], has_header, rows[1:] if has_header else rows, labels[1:]
+
+
+def table_columns(split):
+    for path, names, _, _, labels in tables(split):
+        findings = scan_csv(path).findings
+        for i, name in enumerate(names):
+            expected = set().union(*(parse_labels(row[i]) for row in labels))
+            found = {f.data_type.value: f.confidence for f in findings if f.column_index == i + 1}
+            yield "{} / {}".format(path.stem, name), expected, found
+
+
+def table_cells(split):
+    for path, names, has_header, rows, labels in tables(split):
+        hints = [read_header(name) if has_header else NO_HEADER for name in names]
+        for row, row_labels in zip(rows, labels):
+            for name, hint, value, label in zip(names, hints, row, row_labels):
+                where = "{} / {}: {}".format(path.stem, name, value)
+                yield where, parse_labels(label), confidences(detect(value, hint))
+
+
+SECTIONS = {
+    "hard cells": hard_cells,
+    "dev columns": lambda: table_columns("dev"),
+    "dev cells": lambda: table_cells("dev"),
+    "test columns": lambda: table_columns("test"),
+    "test cells": lambda: table_cells("test"),
+}
+
+
+def evaluate(items, level):
+    counts = {t: Counter() for t in TYPES}
     errors = []
-    with (HERE / "ground_truth.csv").open(encoding="utf-8", newline="") as f:
-        for row in csv.DictReader(f):
-            expected = set(filter(None, row["expected"].split("|")))
-            unknown = expected - set(counts)
-            if unknown:
-                raise ValueError("Unknown types in ground_truth.csv: {}".format(sorted(unknown)))
-            matches = detect(row["value"], read_header(row["header"]))
-            actual = {m.data_type.value for m in matches if m.confidence >= min_confidence}
-            for outcome, found in (
-                ("tp", expected & actual), ("fp", actual - expected), ("fn", expected - actual)
-            ):
-                for data_type in sorted(found):
-                    counts[data_type][outcome] += 1
-                    if outcome != "tp":
-                        errors.append((outcome.upper(), data_type, row))
+    for where, expected, found in items:
+        actual = {t for t, confidence in found.items() if confidence >= level}
+        for outcome, types in (
+            ("TP", expected & actual), ("FP", actual - expected), ("FN", expected - actual)
+        ):
+            for data_type in sorted(types):
+                counts[data_type][outcome] += 1
+                if outcome != "TP":
+                    errors.append("{} {:<14} {}".format(outcome, data_type, where))
+    counts["all"] = sum(counts.values(), Counter())
     return counts, errors
 
 
 def score(c):
-    precision = c["tp"] / (c["tp"] + c["fp"]) if c["tp"] + c["fp"] else 0.0
-    recall = c["tp"] / (c["tp"] + c["fn"]) if c["tp"] + c["fn"] else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    return {"precision": round(precision, 3), "recall": round(recall, 3), "f1": round(f1, 3)}
+    reported, real = c["TP"] + c["FP"], c["TP"] + c["FN"]
+    return {
+        "precision": round(c["TP"] / reported, 3) if reported else 1.0,
+        "recall": round(c["TP"] / real, 3) if real else 1.0,
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--min-confidence", choices=LEVELS, default="low")
+    parser.add_argument("--max-errors", type=int, default=30, help="errors to list per section")
+    parser.add_argument("--show-test-errors", action="store_true",
+                        help="list test-set errors; do not tune the rules on them")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="fail if a score is below the baseline")
     mode.add_argument("--update", action="store_true", help="save the scores as the baseline")
     args = parser.parse_args()
-    if (args.check or args.update) and args.min_confidence != "low":
-        parser.error("the baseline covers all confidence levels; drop --min-confidence")
     sys.stdout.reconfigure(errors="replace")
 
-    counts, errors = evaluate(LEVELS[args.min_confidence])
-    scores = {data_type: score(c) for data_type, c in counts.items()}
-
-    print("{:<15}{:>10}{:>8}{:>7}{:>5}{:>5}{:>5}".format("TYPE", "PRECISION", "RECALL", "F1", "TP", "FP", "FN"))
-    for data_type, s in scores.items():
-        c = counts[data_type]
-        print("{:<15}{:>10.2f}{:>8.2f}{:>7.2f}{:>5}{:>5}{:>5}".format(
-            data_type, s["precision"], s["recall"], s["f1"], c["tp"], c["fp"], c["fn"]))
-
-    print("\nErrors:")
-    for outcome, data_type, row in errors:
-        note = "  ({})".format(row["note"]) if row["note"] else ""
-        print("  {} {:<14} {}: {}{}".format(outcome, data_type, row["header"], row["value"], note))
+    scores = {}
+    for section, load in SECTIONS.items():
+        items = list(load())
+        results = {name: evaluate(items, level) for name, level in LEVELS.items()}
+        print("\n{:<16}{:^29}{:^29}".format(section.upper(), "all findings", "medium and high only"))
+        print("{:<16}".format("") + "{:>10}{:>8}{:>5}{:>5} ".format("PRECISION", "RECALL", "FP", "FN") * 2)
+        for data_type in TYPES + ["all"]:
+            line = "{:<16}".format(data_type)
+            for name, (counts, _) in results.items():
+                c, s = counts[data_type], score(counts[data_type])
+                scores.setdefault(section, {}).setdefault(name, {})[data_type] = s
+                line += "{:>10.2f}{:>8.2f}{:>5}{:>5} ".format(s["precision"], s["recall"], c["FP"], c["FN"])
+            print(line.rstrip())
+        errors = results["low"][1]
+        if errors and (args.show_test_errors or not section.startswith("test")):
+            print("  " + "\n  ".join(errors[:args.max_errors]))
+            if len(errors) > args.max_errors:
+                print("  ... and {} more".format(len(errors) - args.max_errors))
 
     if args.update:
         BASELINE.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
         print("\nBaseline updated.")
     if args.check:
-        baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
         drops = [
-            "{} {}: {} -> {}".format(data_type, metric, old[metric], scores[data_type][metric])
-            for data_type, old in baseline.items()
-            for metric in ("precision", "recall")
-            if scores[data_type][metric] < old[metric]
+            "{}, {}, {} {}: {} -> {}".format(section, level, data_type, metric, old, new)
+            for section, levels in json.loads(BASELINE.read_text(encoding="utf-8")).items()
+            for level, types in levels.items()
+            for data_type, metrics in types.items()
+            for metric, old in metrics.items()
+            for new in [scores[section][level][data_type][metric]]
+            if new < old
         ]
         if drops:
             print("\nBelow the baseline:\n  " + "\n  ".join(drops))
