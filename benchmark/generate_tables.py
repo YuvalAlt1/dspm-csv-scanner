@@ -3,8 +3,8 @@
     python -m pip install -r benchmark/requirements.txt
     python benchmark/generate_tables.py
 
-"dev" tables are for tuning the rules. "test" tables are held out: use them to measure a change,
-never to choose one. The two sets use different schemas, languages, text templates and seeds.
+"dev" tables are for tuning the rules. "test" and "test2" tables are held out: use them to measure
+a change, never to choose one. "test2" was added later and focuses on SSNs and children's birth dates. The sets use different schemas, languages, text templates and seeds.
 Each NAME.csv has a NAME.labels.csv of the same shape that holds the types in every cell.
 """
 
@@ -77,6 +77,10 @@ class Maker:
     def ssn(self, bare=False):
         return lambda: (self.fake.ssn().replace("-", "" if bare else "-"), S)
 
+    def ssn_as_number(self):
+        """An SSN after a spreadsheet has dropped its leading zeros."""
+        return lambda: (str(int(self.fake.ssn().replace("-", ""))), S)
+
     def day(self, start_age, end_age, style="%Y-%m-%d", label=""):
         def make():
             days = self.rng.randint(int(end_age * 365.25), int(start_age * 365.25))
@@ -147,6 +151,13 @@ def dev_tables():
         "c5": m.phone("AAA55501##"), "c6": m.day(6, 0, "%m/%d/%Y"), "c7": m.pattern("################"),
         "c8": m.pattern("###-##-####"),
     }
+    m = Maker(107)
+    yield "nine_digits", True, {
+        "c1": m.ssn(bare=True), "c2": m.pattern("#########"), "c3": m.plain(lambda: 400000000 + m.rng.randint(0, 5000)),
+        "c4": m.ssn_as_number(), "c5": m.pattern("########"),
+    }
+    m = Maker(108)
+    yield "class_list", False, {"a": m.full(), "b": m.birth(oldest=11, youngest=5), "c": m.day(2, 0)}
 
 
 def test_tables():
@@ -237,6 +248,63 @@ def test_tables():
     }
 
 
+def test2_tables():
+    m = Maker(9101)
+    yield "benefits", True, {
+        "member": m.full(), "mbr_tin": m.ssn(bare=True), "plan_cd": m.choice("HMO1", "PPO2", "HSA3"),
+        "elig_dt": m.day(9, 0), "premium": m.plain(lambda: m.rng.randint(90, 900)),
+    }
+    m = Maker(9102)
+    yield "tax_forms", True, {
+        "recipient": m.full(), "recipient_tin": m.ssn(), "payer_tin": m.pattern("##-#######"),
+        "box1": m.plain(lambda: m.rng.randint(600, 90000)), "tax_year": m.choice("2023", "2024"),
+    }
+    m = Maker(9103)
+    yield "hr_no_header", False, {
+        "a": m.full("{l}, {f}"), "b": m.ssn(bare=True), "c": m.day(20, 0), "d": m.pattern("#####"),
+    }
+    m = Maker(9104, "en_GB")
+    yield "school_no_header", False, {
+        "a": m.full(), "b": m.birth("%d/%m/%Y", 17, 5), "c": m.choice("Year 3", "Year 7", "Year 11"),
+        "d": m.phone("07700 900###"), "e": m.day(6, 0, "%d/%m/%Y"),
+    }
+    m = Maker(9105)
+    yield "payroll", True, {
+        "col_a": m.ssn_as_number(), "col_b": m.pattern("#########"),
+        "col_c": m.choice("021000021", "011401533", "091000019"), "col_d": m.plain(lambda: m.rng.randint(900, 9000)),
+    }
+    m = Maker(9106)
+    yield "loans", True, {
+        "loan_no": m.plain(lambda: 730010000 + m.rng.randint(0, 9000)), "borrower": m.full(),
+        "co_borrower": m.sometimes(0.5, m.full()), "taxpayer_id": m.ssn(), "phone_1": m.phone("AAA55501##"),
+        "opened": m.day(12, 0),
+    }
+    m = Maker(9107)
+    yield "claims", True, {
+        "claim": m.pattern("#########"), "subscriber": m.ssn(bare=True), "patient": m.full(), "svc_date": m.day(3, 0),
+        "narrative": m.text([
+            "Patient seen by {name} after a fall", "Knee pain for two weeks", "Referred by Dr. {name}",
+            "X-ray was clear, no follow-up", "{name} (mother) gave consent", "Sent results to {email}",
+        ]),
+    }
+    m = Maker(9108)
+    yield "warehouse", True, {
+        "lot": m.pattern("#########"), "zip4": m.pattern("#####-####"), "counted_on": m.day(2, 0),
+        "bay": m.pattern("########"), "qty": m.plain(lambda: m.rng.randint(1, 500)),
+    }
+    m = Maker(9109)
+    yield "clinic", True, {
+        "pt_name": m.full(), "bd": m.birth("%m/%d/%Y", 16, 0), "visit": m.day(1, 0, "%m/%d/%Y"),
+        "guardian_email": m.email(), "weight_kg": m.plain(lambda: m.rng.randint(4, 70)),
+    }
+    m = Maker(9110)
+    yield "workers", True, {
+        "worker": m.full(), "soc_sec_no": m.ssn(bare=True), "vendor_no": m.pattern("#########"),
+        "ein": m.pattern("##-#######"), "agency": m.plain(m.fake.company), "cell": m.phone("AAA55501##"),
+        "last_worked": m.day(4, 0),
+    }
+
+
 # {n} is a full name, {f} a first name. The other sentences name brands, places and products.
 DEV_TEXT = [
     "Spoke with {n} about the renewal.", "{n} asked us to call back on Monday", "Meeting moved, {n} is on leave",
@@ -289,7 +357,7 @@ def write(folder, name, has_header, columns):
 
 
 if __name__ == "__main__":
-    for split, tables in (("dev", dev_tables), ("test", test_tables)):
+    for split, tables in (("dev", dev_tables), ("test", test_tables), ("test2", test2_tables)):
         folder = Path(__file__).parent / "tables" / split
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)

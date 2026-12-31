@@ -3,61 +3,75 @@
     "low": {
       "person_name": {
         "precision": 0.839,
-        "recall": 0.867
+        "recall": 0.867,
+        "f2": 0.861
       },
       "email": {
         "precision": 0.9,
-        "recall": 0.818
+        "recall": 0.818,
+        "f2": 0.833
       },
       "credit_card": {
         "precision": 0.917,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.982
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 0.867
+        "recall": 0.867,
+        "f2": 0.89
       },
       "phone_number": {
         "precision": 0.833,
-        "recall": 0.833
+        "recall": 0.833,
+        "f2": 0.833
       },
       "us_ssn": {
         "precision": 0.909,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.98
       },
       "all": {
         "precision": 0.884,
-        "recall": 0.884
+        "recall": 0.884,
+        "f2": 0.884
       }
     },
     "medium": {
       "person_name": {
         "precision": 0.875,
-        "recall": 0.7
+        "recall": 0.7,
+        "f2": 0.729
       },
       "email": {
         "precision": 0.9,
-        "recall": 0.818
+        "recall": 0.818,
+        "f2": 0.833
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 0.867
+        "recall": 0.867,
+        "f2": 0.89
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 0.833
+        "recall": 0.833,
+        "f2": 0.862
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 0.9
+        "recall": 0.9,
+        "f2": 0.918
       },
       "all": {
         "precision": 0.951,
-        "recall": 0.821
+        "recall": 0.821,
+        "f2": 0.844
       }
     }
   },
@@ -65,61 +79,75 @@
     "low": {
       "person_name": {
         "precision": 1.0,
-        "recall": 0.869
+        "recall": 0.869,
+        "f2": 0.892
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "all": {
         "precision": 1.0,
-        "recall": 0.869
+        "recall": 0.869,
+        "f2": 0.892
       }
     },
     "medium": {
       "person_name": {
         "precision": 1.0,
-        "recall": 0.869
+        "recall": 0.869,
+        "f2": 0.892
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "all": {
         "precision": 1.0,
-        "recall": 0.869
+        "recall": 0.869,
+        "f2": 0.892
       }
     }
   },
@@ -127,185 +155,227 @@
     "low": {
       "person_name": {
         "precision": 0.878,
-        "recall": 0.889
+        "recall": 0.889,
+        "f2": 0.887
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "all": {
         "precision": 0.878,
-        "recall": 0.889
+        "recall": 0.889,
+        "f2": 0.887
       }
     },
     "medium": {
       "person_name": {
         "precision": 0.878,
-        "recall": 0.889
+        "recall": 0.889,
+        "f2": 0.887
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "all": {
         "precision": 0.878,
-        "recall": 0.889
+        "recall": 0.889,
+        "f2": 0.887
       }
     }
   },
   "dev columns": {
     "low": {
       "person_name": {
-        "precision": 0.889,
-        "recall": 0.889
+        "precision": 0.9,
+        "recall": 0.9,
+        "f2": 0.9
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 0.333,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.714
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 0.8,
+        "f2": 0.833
       },
       "phone_number": {
         "precision": 0.833,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.962
       },
       "us_ssn": {
         "precision": 0.333,
-        "recall": 1.0
+        "recall": 0.333,
+        "f2": 0.333
       },
       "all": {
-        "precision": 0.75,
-        "recall": 0.96
+        "precision": 0.758,
+        "recall": 0.862,
+        "f2": 0.839
       }
     },
     "medium": {
       "person_name": {
         "precision": 1.0,
-        "recall": 0.889
+        "recall": 0.9,
+        "f2": 0.918
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 0.8,
+        "f2": 0.833
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 0.333,
+        "f2": 0.385
       },
       "all": {
         "precision": 1.0,
-        "recall": 0.96
+        "recall": 0.862,
+        "f2": 0.887
       }
     }
   },
   "dev cells": {
     "low": {
       "person_name": {
-        "precision": 0.853,
-        "recall": 0.694
+        "precision": 0.866,
+        "recall": 0.691,
+        "f2": 0.72
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 0.902,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.979
       },
       "date_of_birth": {
-        "precision": 0.667,
-        "recall": 0.5
+        "precision": 0.6,
+        "recall": 0.6,
+        "f2": 0.6
       },
       "phone_number": {
         "precision": 0.732,
-        "recall": 0.522
+        "recall": 0.522,
+        "f2": 0.554
       },
       "us_ssn": {
         "precision": 0.364,
-        "recall": 1.0
+        "recall": 0.333,
+        "f2": 0.339
       },
       "all": {
-        "precision": 0.772,
-        "recall": 0.711
+        "precision": 0.755,
+        "recall": 0.667,
+        "f2": 0.683
       }
     },
     "medium": {
       "person_name": {
         "precision": 1.0,
-        "recall": 0.624
+        "recall": 0.629,
+        "f2": 0.679
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 0.968,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.993
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 0.25
+        "recall": 0.2,
+        "f2": 0.238
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 0.522
+        "recall": 0.522,
+        "f2": 0.577
       },
       "us_ssn": {
         "precision": 0.531,
-        "recall": 1.0
+        "recall": 0.333,
+        "f2": 0.36
       },
       "all": {
-        "precision": 0.939,
-        "recall": 0.641
+        "precision": 0.941,
+        "recall": 0.57,
+        "f2": 0.619
       }
     }
   },
@@ -313,61 +383,75 @@
     "low": {
       "person_name": {
         "precision": 0.739,
-        "recall": 0.81
+        "recall": 0.81,
+        "f2": 0.794
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 0.6,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.882
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "phone_number": {
         "precision": 0.889,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.976
       },
       "us_ssn": {
         "precision": 0.667,
-        "recall": 0.667
+        "recall": 0.667,
+        "f2": 0.667
       },
       "all": {
         "precision": 0.811,
-        "recall": 0.896
+        "recall": 0.896,
+        "f2": 0.878
       }
     },
     "medium": {
       "person_name": {
         "precision": 0.739,
-        "recall": 0.81
+        "recall": 0.81,
+        "f2": 0.794
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 1.0,
-        "recall": 0.667
+        "recall": 0.667,
+        "f2": 0.714
       },
       "all": {
         "precision": 0.878,
-        "recall": 0.896
+        "recall": 0.896,
+        "f2": 0.892
       }
     }
   },
@@ -375,61 +459,227 @@
     "low": {
       "person_name": {
         "precision": 0.869,
-        "recall": 0.625
+        "recall": 0.625,
+        "f2": 0.662
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 0.911,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.981
       },
       "date_of_birth": {
         "precision": 0.732,
-        "recall": 0.477
+        "recall": 0.477,
+        "f2": 0.513
       },
       "phone_number": {
         "precision": 0.893,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.977
       },
       "us_ssn": {
         "precision": 0.563,
-        "recall": 0.528
+        "recall": 0.528,
+        "f2": 0.534
       },
       "all": {
         "precision": 0.863,
-        "recall": 0.719
+        "recall": 0.719,
+        "f2": 0.744
       }
     },
     "medium": {
       "person_name": {
         "precision": 0.909,
-        "recall": 0.567
+        "recall": 0.567,
+        "f2": 0.613
       },
       "email": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "credit_card": {
         "precision": 0.989,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 0.998
       },
       "date_of_birth": {
         "precision": 1.0,
-        "recall": 0.477
+        "recall": 0.477,
+        "f2": 0.532
       },
       "phone_number": {
         "precision": 1.0,
-        "recall": 1.0
+        "recall": 1.0,
+        "f2": 1.0
       },
       "us_ssn": {
         "precision": 0.563,
-        "recall": 0.528
+        "recall": 0.528,
+        "f2": 0.534
       },
       "all": {
         "precision": 0.933,
-        "recall": 0.691
+        "recall": 0.691,
+        "f2": 0.729
+      }
+    }
+  },
+  "test2 columns": {
+    "low": {
+      "person_name": {
+        "precision": 0.909,
+        "recall": 1.0,
+        "f2": 0.98
+      },
+      "email": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "credit_card": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "date_of_birth": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f2": 0.5
+      },
+      "phone_number": {
+        "precision": 0.5,
+        "recall": 0.667,
+        "f2": 0.625
+      },
+      "us_ssn": {
+        "precision": 1.0,
+        "recall": 0.429,
+        "f2": 0.484
+      },
+      "all": {
+        "precision": 0.818,
+        "recall": 0.75,
+        "f2": 0.763
+      }
+    },
+    "medium": {
+      "person_name": {
+        "precision": 0.909,
+        "recall": 1.0,
+        "f2": 0.98
+      },
+      "email": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "credit_card": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "date_of_birth": {
+        "precision": 1.0,
+        "recall": 0.0,
+        "f2": 0.0
+      },
+      "phone_number": {
+        "precision": 0.5,
+        "recall": 0.667,
+        "f2": 0.625
+      },
+      "us_ssn": {
+        "precision": 1.0,
+        "recall": 0.429,
+        "f2": 0.484
+      },
+      "all": {
+        "precision": 0.85,
+        "recall": 0.708,
+        "f2": 0.733
+      }
+    }
+  },
+  "test2 cells": {
+    "low": {
+      "person_name": {
+        "precision": 0.954,
+        "recall": 0.742,
+        "f2": 0.776
+      },
+      "email": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "credit_card": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "date_of_birth": {
+        "precision": 0.333,
+        "recall": 0.5,
+        "f2": 0.455
+      },
+      "phone_number": {
+        "precision": 0.923,
+        "recall": 0.667,
+        "f2": 0.706
+      },
+      "us_ssn": {
+        "precision": 1.0,
+        "recall": 0.429,
+        "f2": 0.484
+      },
+      "all": {
+        "precision": 0.847,
+        "recall": 0.624,
+        "f2": 0.659
+      }
+    },
+    "medium": {
+      "person_name": {
+        "precision": 0.946,
+        "recall": 0.626,
+        "f2": 0.672
+      },
+      "email": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "credit_card": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f2": 1.0
+      },
+      "date_of_birth": {
+        "precision": 1.0,
+        "recall": 0.0,
+        "f2": 0.0
+      },
+      "phone_number": {
+        "precision": 0.923,
+        "recall": 0.667,
+        "f2": 0.706
+      },
+      "us_ssn": {
+        "precision": 1.0,
+        "recall": 0.286,
+        "f2": 0.333
+      },
+      "all": {
+        "precision": 0.957,
+        "recall": 0.487,
+        "f2": 0.54
       }
     }
   }

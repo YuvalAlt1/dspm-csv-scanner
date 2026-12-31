@@ -14,6 +14,12 @@ Sections:
     dev cells       the same tables, cell by cell
     test columns    held-out tables: measure with these, but do not tune on them
     test cells
+    test2 columns   a second held-out set, focused on SSNs and children's birth dates
+    test2 cells
+
+F2 combines precision and recall and gives recall more weight, because missed sensitive data is
+worse than a false alarm. --check looks at recall and F2, so a change may trade a little precision
+for recall, but not the other way around.
 """
 
 import argparse
@@ -106,6 +112,8 @@ SECTIONS = {
     "dev cells": lambda model: detect_cells(table_cells("dev"), model),
     "test columns": lambda model: table_columns("test", model),
     "test cells": lambda model: detect_cells(table_cells("test"), model),
+    "test2 columns": lambda model: table_columns("test2", model),
+    "test2 cells": lambda model: detect_cells(table_cells("test2"), model),
 }
 
 
@@ -127,10 +135,10 @@ def evaluate(items, level):
 
 def score(c):
     reported, real = c["TP"] + c["FP"], c["TP"] + c["FN"]
-    return {
-        "precision": round(c["TP"] / reported, 3) if reported else 1.0,
-        "recall": round(c["TP"] / real, 3) if real else 1.0,
-    }
+    precision = c["TP"] / reported if reported else 1.0
+    recall = c["TP"] / real if real else 1.0
+    f2 = 5 * precision * recall / (4 * precision + recall) if precision + recall else 0.0
+    return {"precision": round(precision, 3), "recall": round(recall, 3), "f2": round(f2, 3)}
 
 
 def main():
@@ -140,7 +148,7 @@ def main():
                         help="list test-set errors; do not tune the rules on them")
     parser.add_argument("--ner", action="store_true", help="include the name model")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="fail if a score is below the baseline")
+    mode.add_argument("--check", action="store_true", help="fail if recall or F2 is below the baseline")
     mode.add_argument("--update", action="store_true", help="save the scores as the baseline")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
@@ -151,14 +159,15 @@ def main():
     for section, load in SECTIONS.items():
         items = list(load(model))
         results = {name: evaluate(items, level) for name, level in LEVELS.items()}
-        print("\n{:<16}{:^29}{:^29}".format(section.upper(), "all findings", "medium and high only"))
-        print("{:<16}".format("") + "{:>10}{:>8}{:>5}{:>5} ".format("PRECISION", "RECALL", "FP", "FN") * 2)
+        print("\n{:<16}{:^35}{:^35}".format(section.upper(), "all findings", "medium and high only"))
+        print("{:<16}".format("") + "{:>10}{:>8}{:>6}{:>5}{:>5} ".format("PRECISION", "RECALL", "F2", "FP", "FN") * 2)
         for data_type in TYPES + ["all"]:
             line = "{:<16}".format(data_type)
             for name, (counts, _) in results.items():
                 c, s = counts[data_type], score(counts[data_type])
                 scores.setdefault(section, {}).setdefault(name, {})[data_type] = s
-                line += "{:>10.2f}{:>8.2f}{:>5}{:>5} ".format(s["precision"], s["recall"], c["FP"], c["FN"])
+                line += "{:>10.2f}{:>8.2f}{:>6.2f}{:>5}{:>5} ".format(
+                    s["precision"], s["recall"], s["f2"], c["FP"], c["FN"])
             print(line.rstrip())
         errors = results["low"][1]
         if errors and (args.show_test_errors or not section.startswith("test")):
@@ -176,6 +185,7 @@ def main():
             for level, types in levels.items()
             for data_type, metrics in types.items()
             for metric, old in metrics.items()
+            if metric != "precision"
             for new in [scores[section][level][data_type][metric]]
             if new < old
         ]
