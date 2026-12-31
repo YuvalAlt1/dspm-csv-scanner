@@ -9,8 +9,9 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
 from .columns import ColumnProfile
-from .detectors import Confidence, DataType, detect, looks_like_data
+from .detectors import Confidence, DataType, Match, detect, looks_like_data
 from .headers import NO_HEADER, HeaderHints, read_header
+from .ner import BATCH_SIZE, NameModel, needs_model
 
 SEVERITY = {
     DataType.US_SSN: "critical",
@@ -119,14 +120,18 @@ def scan_csv(
     delimiter: Optional[str] = None,
     encoding: Optional[str] = None,
     has_header: Optional[bool] = None,
+    name_model: Optional[NameModel] = None,
 ) -> ScanResult:
-    """Scans a CSV file. Options left as None are worked out from the file."""
+    """Scans a CSV file. Options left as None are worked out from the file.
+
+    With a name_model, names in free text are also looked for with NER.
+    """
     path = Path(path)
     _raise_field_limit()
     try:
         encoding = encoding or _detect_encoding(path)
         delimiter = delimiter or _detect_delimiter(path, encoding)
-        return _scan(path, delimiter, encoding, has_header)
+        return _scan(path, delimiter, encoding, has_header, name_model)
     except UnicodeError as e:
         raise ScanError(
             "{} is not valid {}. Pass the right encoding, e.g. --encoding cp1252.".format(path, encoding)
@@ -158,13 +163,48 @@ def _apply_verdicts(
             findings[key].evidence = verdict.evidence
 
 
-def _scan(path: Path, delimiter: str, encoding: str, has_header: Optional[bool]) -> ScanResult:
+class _Findings:
+    """Collects matches into one finding per column and type."""
+
+    def __init__(self) -> None:
+        self.by_key: Dict[Tuple[int, DataType], Finding] = {}
+
+    def add_cell(self, index: int, label: str, row: int, matches: List[Match]) -> None:
+        best: Dict[DataType, Match] = {}
+        for match in matches:
+            current = best.get(match.data_type)
+            if current is None or match.confidence > current.confidence:
+                best[match.data_type] = match
+        for data_type, match in best.items():
+            finding = self.by_key.setdefault(
+                (index, data_type), Finding(label, index + 1, data_type, first_row=row)
+            )
+            finding.cells += 1
+            finding.first_row = min(finding.first_row, row)
+            finding.confidence_counts[match.confidence] += 1
+            if len(finding.samples) < _MAX_SAMPLES and match.masked not in finding.samples:
+                finding.samples.append(match.masked)
+
+
+def _scan(
+    path: Path,
+    delimiter: str,
+    encoding: str,
+    has_header: Optional[bool],
+    name_model: Optional[NameModel],
+) -> ScanResult:
     labels: List[str] = []
     hints: List[HeaderHints] = []
     profiles: List[ColumnProfile] = []
-    findings: Dict[Tuple[int, DataType], Finding] = {}
+    collected = _Findings()
+    waiting: List[Tuple[int, int, str]] = []  # Column, row and text for the name model
     rows = 0
     started = False
+
+    def run_model() -> None:
+        for (i, row_number, _), names in zip(waiting, name_model.find([t for _, _, t in waiting])):
+            collected.add_cell(i, labels[i], row_number, names)
+        waiting.clear()
 
     with path.open(encoding=encoding, newline="") as f:
         for row_number, row in enumerate(csv.reader(f, delimiter=delimiter), start=1):
@@ -190,20 +230,16 @@ def _scan(path: Path, delimiter: str, encoding: str, has_header: Optional[bool])
                 if not cell.strip():
                     continue
                 profiles[i].observe(cell, row_number)
-                best: Dict[DataType, Tuple[Confidence, str]] = {}
-                for match in detect(cell, hints[i]):
-                    current = best.get(match.data_type)
-                    if current is None or match.confidence > current[0]:
-                        best[match.data_type] = (match.confidence, match.masked)
-                for data_type, (confidence, masked) in best.items():
-                    finding = findings.setdefault(
-                        (i, data_type), Finding(labels[i], i + 1, data_type, first_row=row_number)
-                    )
-                    finding.cells += 1
-                    finding.confidence_counts[confidence] += 1
-                    if len(finding.samples) < _MAX_SAMPLES and masked not in finding.samples:
-                        finding.samples.append(masked)
+                matches = detect(cell, hints[i])
+                collected.add_cell(i, labels[i], row_number, matches)
+                if name_model and needs_model(cell, hints[i], matches):
+                    waiting.append((i, row_number, cell))
+                    if len(waiting) >= BATCH_SIZE:
+                        run_model()
 
+    if waiting:
+        run_model()
+    findings = collected.by_key
     for i, profile in enumerate(profiles):
         _apply_verdicts(i, labels[i], profile, findings)
     for (i, _), finding in findings.items():

@@ -327,10 +327,17 @@ def _find_names(text: str, hints: HeaderHints) -> Iterator[Found]:
 
     if hints.not_name:
         return
-    for m in _NAME_IN_TEXT.finditer(text):
+    m = _NAME_IN_TEXT.search(text)
+    while m:
         last = m.group(2).lower()
-        if m.group(1).lower() in COMMON_FIRST_NAMES and last not in _ORGANIZATION_WORDS | _PLACE_WORDS:
+        is_name = (
+            m.group(1).lower() in COMMON_FIRST_NAMES
+            and last not in _ORGANIZATION_WORDS | _PLACE_WORDS
+        )
+        if is_name:
             yield m.span(), Match(DataType.PERSON_NAME, Confidence.MEDIUM, mask_name(m.group()))
+        # After "Call Susan" fails, "Susan Miller" must still be tried.
+        m = _NAME_IN_TEXT.search(text, m.end() if is_name else m.end(1))
 
 
 # --- Entry points --------------------------------------------------------------------------------

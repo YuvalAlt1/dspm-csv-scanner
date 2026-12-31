@@ -2,7 +2,7 @@
 
 A small data security posture management (DSPM) tool. It scans a CSV file and reports which columns hold sensitive data, how much of it there is, and how serious it is.
 
-It runs locally, needs Python 3.9 or later, and has no other dependencies. Reports contain masked samples only, never the original values.
+It runs locally, needs Python 3.9 or later, and has no other required dependencies. Reports contain masked samples only, never the original values.
 
 ## What it finds
 
@@ -52,6 +52,7 @@ Coverage is the share of the column's non-empty cells that hold that type.
 | `--delimiter ";"` | Set the delimiter (`tab` for tabs). Detected by default. |
 | `--encoding cp1252` | Set the encoding. The default is UTF-8. |
 | `--header`, `--no-header` | Say whether the first row is a header. Detected by default. |
+| `--ner` | Also look for names in free text with a language model. See below. |
 
 The exit code is 0 when the scan completes, whether or not it finds anything, and 2 on an error.
 
@@ -76,15 +77,37 @@ A single cell is often ambiguous, so columns with at least 20 values are also ju
 
 A header that names the type directly always takes priority. The report says when, and why, a column was judged this way.
 
+## Names in free text (optional)
+
+The rules only know common first names, so they miss most names in sentences. `--ner` adds a named entity recognition model, spaCy's `en_core_web_md`, which also runs locally:
+
+```
+python -m pip install ".[ner]"
+python -m spacy download en_core_web_md
+dspm notes.csv --ner
+```
+
+It only reads sentence-like cells in which the rules found no name. Results for names on the held-out data:
+
+| | Rules only | With `--ner` |
+| --- | --- | --- |
+| Sentences: recall | 0.25 | **0.89** |
+| Sentences: precision | **1.00** | 0.88 |
+| Table columns: recall | 0.81 | 0.81 |
+| Table columns: precision | **0.90** | 0.74 |
+
+It is off by default because of this trade-off. Use it for files with notes, comments or messages. In ordinary tables it finds no more name columns and flags some that hold no names. It is also slower: 10,000 rows of notes took 6 seconds instead of 0.2. The model is trained on English.
+
 ## Detection quality
 
-The benchmark has three parts:
+The benchmark has four parts:
 
 - **Hard cells** (`ground_truth.csv`): 162 hand-written cells picked to be difficult.
+- **Sentences** (`text_dev.csv`, `text_test.csv`): 300 each, with names from eight locales and brands and places as traps. The test sentences are held out from tuning.
 - **Dev tables:** 6 generated tables for tuning the rules.
 - **Test tables:** 12 generated tables with other schemas and languages, held out from tuning. They were committed before column-level scoring was written.
 
-Results for whole columns on the test tables, counting medium and high confidence findings:
+Results for whole columns on the test tables without `--ner`, counting medium and high confidence findings:
 
 | Type | Precision | Recall |
 | --- | --- | --- |
@@ -103,6 +126,7 @@ Read these with care. The test set has 48 column and type pairs, only 3 of them 
 python benchmark/evaluate.py            # Scores, and errors outside the test set
 python benchmark/evaluate.py --check    # Fails if any score drops; runs in CI
 python benchmark/evaluate.py --update   # Accepts the current scores as the new baseline
+python benchmark/evaluate.py --ner      # Any of the above, with the name model
 ```
 
 ## Limits

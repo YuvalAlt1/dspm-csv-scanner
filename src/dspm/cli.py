@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+from .ner import ModelNotInstalled, NameModel
 from .report import to_json, to_text
 from .scanner import ScanError, scan_csv
 
@@ -28,6 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the first row is a header (default: detected)")
     header.add_argument("--no-header", dest="has_header", action="store_false",
                         help="the first row is data")
+    parser.add_argument("--ner", action="store_true",
+                        help="also look for names in free text with a language model (slower)")
     return parser
 
 
@@ -37,8 +40,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("error: --output would overwrite the file being scanned", file=sys.stderr)
         return 2
     try:
-        result = scan_csv(args.csv_file, args.delimiter, args.encoding, args.has_header)
-    except ScanError as e:
+        model = NameModel() if args.ner else None
+        result = scan_csv(args.csv_file, args.delimiter, args.encoding, args.has_header, model)
+    except (ScanError, ModelNotInstalled) as e:
         print("error: {}".format(e), file=sys.stderr)
         return 2
 

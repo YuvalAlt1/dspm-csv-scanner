@@ -4,6 +4,8 @@
     python benchmark/evaluate.py --check    # Fail if a score is below baseline.json
     python benchmark/evaluate.py --update   # Accept the current scores as the baseline
 
+Add --ner to include the name model. It has its own baseline, baseline-ner.json.
+
 Sections:
     hard cells      ground_truth.csv, single cells picked to be difficult
     dev text        text_dev.csv, sentences with names, brands and places
@@ -23,9 +25,9 @@ from pathlib import Path
 
 from dspm import Confidence, DataType, detect, scan_csv
 from dspm.headers import NO_HEADER, read_header
+from dspm.ner import NameModel, needs_model
 
 HERE = Path(__file__).parent
-BASELINE = HERE / "baseline.json"
 TYPES = [t.value for t in DataType]
 LEVELS = {"low": Confidence.LOW, "medium": Confidence.MEDIUM}
 
@@ -42,10 +44,24 @@ def parse_labels(text):
     return labels
 
 
+def detect_cells(cells, model):
+    """Takes (where, value, hints, expected) and yields (where, expected, found)."""
+    cells = list(cells)
+    matches = [detect(value, hints) for _, value, hints, _ in cells]
+    if model:
+        waiting = [
+            i for i, (_, value, hints, _) in enumerate(cells) if needs_model(value, hints, matches[i])
+        ]
+        for i, names in zip(waiting, model.find([cells[i][1] for i in waiting])):
+            matches[i] = matches[i] + names
+    for (where, _, _, expected), found in zip(cells, matches):
+        yield where, expected, confidences(found)
+
+
 def single_cells(name):
     for header, value, expected, note in read_rows(HERE / name)[1:]:
         where = "{}: {}".format(header, value) + ("  ({})".format(note) if note else "")
-        yield where, parse_labels(expected), confidences(detect(value, read_header(header)))
+        yield where, value, read_header(header), parse_labels(expected)
 
 
 def confidences(matches):
@@ -64,9 +80,9 @@ def tables(split):
         yield path, labels[0], has_header, rows[1:] if has_header else rows, labels[1:]
 
 
-def table_columns(split):
+def table_columns(split, model=None):
     for path, names, _, _, labels in tables(split):
-        findings = scan_csv(path).findings
+        findings = scan_csv(path, name_model=model).findings
         for i, name in enumerate(names):
             expected = set().union(*(parse_labels(row[i]) for row in labels))
             found = {f.data_type.value: f.confidence for f in findings if f.column_index == i + 1}
@@ -79,17 +95,17 @@ def table_cells(split):
         for row, row_labels in zip(rows, labels):
             for name, hint, value, label in zip(names, hints, row, row_labels):
                 where = "{} / {}: {}".format(path.stem, name, value)
-                yield where, parse_labels(label), confidences(detect(value, hint))
+                yield where, value, hint, parse_labels(label)
 
 
 SECTIONS = {
-    "hard cells": lambda: single_cells("ground_truth.csv"),
-    "dev text": lambda: single_cells("text_dev.csv"),
-    "test text": lambda: single_cells("text_test.csv"),
-    "dev columns": lambda: table_columns("dev"),
-    "dev cells": lambda: table_cells("dev"),
-    "test columns": lambda: table_columns("test"),
-    "test cells": lambda: table_cells("test"),
+    "hard cells": lambda model: detect_cells(single_cells("ground_truth.csv"), model),
+    "dev text": lambda model: detect_cells(single_cells("text_dev.csv"), model),
+    "test text": lambda model: detect_cells(single_cells("text_test.csv"), model),
+    "dev columns": lambda model: table_columns("dev", model),
+    "dev cells": lambda model: detect_cells(table_cells("dev"), model),
+    "test columns": lambda model: table_columns("test", model),
+    "test cells": lambda model: detect_cells(table_cells("test"), model),
 }
 
 
@@ -122,15 +138,18 @@ def main():
     parser.add_argument("--max-errors", type=int, default=30, help="errors to list per section")
     parser.add_argument("--show-test-errors", action="store_true",
                         help="list test-set errors; do not tune the rules on them")
+    parser.add_argument("--ner", action="store_true", help="include the name model")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="fail if a score is below the baseline")
     mode.add_argument("--update", action="store_true", help="save the scores as the baseline")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
 
+    model = NameModel() if args.ner else None
+    baseline = HERE / ("baseline-ner.json" if args.ner else "baseline.json")
     scores = {}
     for section, load in SECTIONS.items():
-        items = list(load())
+        items = list(load(model))
         results = {name: evaluate(items, level) for name, level in LEVELS.items()}
         print("\n{:<16}{:^29}{:^29}".format(section.upper(), "all findings", "medium and high only"))
         print("{:<16}".format("") + "{:>10}{:>8}{:>5}{:>5} ".format("PRECISION", "RECALL", "FP", "FN") * 2)
@@ -148,12 +167,12 @@ def main():
                 print("  ... and {} more".format(len(errors) - args.max_errors))
 
     if args.update:
-        BASELINE.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
+        baseline.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
         print("\nBaseline updated.")
     if args.check:
         drops = [
             "{}, {}, {} {}: {} -> {}".format(section, level, data_type, metric, old, new)
-            for section, levels in json.loads(BASELINE.read_text(encoding="utf-8")).items()
+            for section, levels in json.loads(baseline.read_text(encoding="utf-8")).items()
             for level, types in levels.items()
             for data_type, metrics in types.items()
             for metric, old in metrics.items()

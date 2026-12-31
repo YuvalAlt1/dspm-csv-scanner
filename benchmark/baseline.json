@@ -127,7 +127,7 @@
     "low": {
       "person_name": {
         "precision": 1.0,
-        "recall": 0.228
+        "recall": 0.253
       },
       "email": {
         "precision": 1.0,
@@ -151,13 +151,13 @@
       },
       "all": {
         "precision": 1.0,
-        "recall": 0.228
+        "recall": 0.253
       }
     },
     "medium": {
       "person_name": {
         "precision": 1.0,
-        "recall": 0.228
+        "recall": 0.253
       },
       "email": {
         "precision": 1.0,
@@ -181,7 +181,7 @@
       },
       "all": {
         "precision": 1.0,
-        "recall": 0.228
+        "recall": 0.253
       }
     }
   },

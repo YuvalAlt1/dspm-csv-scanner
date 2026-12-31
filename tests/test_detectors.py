@@ -152,6 +152,7 @@ class PersonNameTests(DetectorTestCase):
             ("Martin Luther King Jr.", "fullname"), ("נועה לוי", "full_name"),
             ("José García", "customer"), ("Emily Carter", "assigned"),
             ("Spoke with Susan Miller yesterday", "notes"),
+            ("Call Susan Miller", "notes"),
         ])
 
     def test_ignored(self):
